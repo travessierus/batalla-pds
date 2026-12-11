@@ -238,8 +238,10 @@ body.voter #voter{display:flex}
 #vwho{font-family:var(--cond);font-size:58px;line-height:1;text-transform:uppercase;margin-top:8px;word-break:break-word}
 #vwho.none{font:700 19px Arial;text-transform:none;color:#ccc;margin-top:12px}
 #vbtn{width:min(76vw,330px);height:min(76vw,330px);border-radius:50%;border:none;background:var(--lime);color:#000;font-family:var(--cond);font-size:62px;line-height:.95;
-  box-shadow:0 0 0 8px #000,0 0 0 13px #fff,0 0 60px rgba(200,242,50,.55);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .06s}
-#vbtn.hit{transform:scale(.93)}
+  box-shadow:0 0 0 8px #000,0 0 0 13px #fff,0 0 60px rgba(200,242,50,.55);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s cubic-bezier(.2,1.8,.4,1),box-shadow .12s;will-change:transform}
+#vbtn.hit{transform:scale(.92);transition:none;box-shadow:0 0 0 8px #000,0 0 0 13px #fff,0 0 90px rgba(200,242,50,.95)}
+.vfx{position:fixed;z-index:30;pointer-events:none;font-size:34px;will-change:transform,opacity}
+#vmine.pop{transform:scale(1.25)}#vmine{transition:transform .1s;display:inline-block}
 #vbtn:disabled{background:#333;color:#777;box-shadow:0 0 0 8px #000,0 0 0 13px #444}
 #vcount{font:700 14px Arial;color:#ccc}
 #vcount b{display:block;font-family:var(--cond);font-size:40px;color:#fff;font-weight:400}
@@ -516,7 +518,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     winner=i;
     if(i>=0){ setLogo('winLogo',i); $('winName').textContent=STREETS[i]; $('badge').classList.remove('on'); show(scenes.indexOf($('sWin'))); }
     else { $('badge').classList.toggle('on', live>=0); show(0); }
-    const tt=totals(); $('winVotes').textContent = i>=0 && tt[i]>0 ? '🔥 '+tt[i]+' canyes del públic' : '';
+    const tt=totals(); $('winVotes').textContent = i>=0 && tt[i]>0 ? '🔥 '+fmt(tt[i])+' canyes del públic' : '';
     showBox(); pushState();
   }
 
@@ -605,11 +607,14 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   try{ const sv=JSON.parse(localStorage.getItem('bdp_web_canya')||'null'); if(sv && sv.ep){ canyaEp=String(sv.ep); qrOn=sv.qr!==false; } }catch(_){}
   function saveCanya(){ try{ localStorage.setItem('bdp_web_canya',JSON.stringify({ep:canyaEp,qr:qrOn})); }catch(_){} }
   function totals(){ return serverTot.slice(); }
+  const fmt=n=>Number(n).toLocaleString('de-DE');
+  let cTarget=0, cShown=0, cAnim=0;
+  function stepC(){ const d=cTarget-cShown; if(d<=0){ clearInterval(cAnim); cAnim=0; cShown=cTarget; } else cShown+=Math.max(1,Math.ceil(d/5)); $('cn').textContent=fmt(cShown); }
   function showBox(){
     if(MODE!=='screen') return;
     $('cbox').classList.toggle('off', !qrOn || winner>=0 || onlyVisual || !sb);
     const tt=totals();
-    $('cn').textContent = live>=0 ? tt[live] : tt.reduce((x,y)=>x+y,0);
+    cTarget = live>=0 ? tt[live] : tt.reduce((x,y)=>x+y,0); if(cTarget<cShown || !cAnim) { if(cTarget<cShown) cShown=cTarget; $('cn').textContent=fmt(cShown); } if(cTarget>cShown && !cAnim) cAnim=setInterval(stepC,35);
     $('cfor').textContent = live>=0 ? STREETS[live] : 'en total';
   }
   function resetCanya(){ canyaEp=String(Date.now()); serverTot=STREETS.map(()=>0); saveCanya(); showBox(); $('winVotes').textContent=''; }
@@ -628,7 +633,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     const gained = live>=0 ? t[live]-serverTot[live] : 0;
     const changed = t.some((v,i)=>v!==serverTot[i]); serverTot=t;
     if(gained>0) flames(gained);
-    if(changed){ showBox(); if(winner>=0) $('winVotes').textContent = t[winner]>0 ? '🔥 '+t[winner]+' canyes del públic' : ''; pushState(); }
+    if(changed){ showBox(); if(winner>=0) $('winVotes').textContent = t[winner]>0 ? '🔥 '+fmt(t[winner])+' canyes del públic' : ''; pushState(); }
   }
 
   // ---------------------------------------------------------------- estat de la pantalla
@@ -652,7 +657,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     let lastId=0; try{ lastId=await rpc('batalla_ultim_cmd',{p_pin:PIN}); }catch(_){}
     screenOnline=true; pushState();
     every(600, async()=>{ const rows=await rpc('batalla_cmds_des_de',{p_pin:PIN, p_des:lastId}); (rows||[]).forEach(r=>{ lastId=Math.max(lastId,r.id); handle(r.cmd); }); });
-    every(1500, pollTotals);
+    every(400, pollTotals);
     setInterval(()=>{ if(screenOnline) rpc('batalla_set_estat',{p_pin:PIN, p_estat:stateObj()}).catch(()=>{}); }, 10000);   // senyal de vida
   }
 
@@ -784,7 +789,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     const box=$('rcanya'); box.textContent='';
     if(!st || !st.tot || typeof st.tot!=='object') box.textContent='Encara no hi ha dades';
     else carrersR.map(c=>[c.nom, Number.isFinite(st.tot[c.id])?st.tot[c.id]:0]).sort((x,y)=>y[1]-x[1]).forEach(([nm,v],k)=>{
-      const dv=document.createElement('div'); dv.append((k+1)+'. '+nm+' — '); const bb=document.createElement('b'); bb.textContent='🔥 '+v; dv.append(bb); box.appendChild(dv); });
+      const dv=document.createElement('div'); dv.append((k+1)+'. '+nm+' — '); const bb=document.createElement('b'); bb.textContent='🔥 '+fmt(v); dv.append(bb); box.appendChild(dv); });
   }
 
   // ---------------------------------------------------------------- vot del públic
@@ -795,29 +800,37 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     try{ myId=localStorage.getItem('bdp_vid'); if(!myId){ myId=Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8); localStorage.setItem('bdp_vid',myId); } }catch(_){ myId=Math.random().toString(36).slice(2,14); }
     myId=myId.replace(/[^a-z0-9]/g,'').slice(0,24); if(myId.length<6) myId+='abcdef';
     try{ const sv=JSON.parse(localStorage.getItem('bdp_myvotes')||'null'); if(sv && sv.ep){ myEp=sv.ep; myVotes=sv.v||{}; sentVotes={...myVotes}; } }catch(_){}
-    $('vbtn').addEventListener('pointerdown',e=>{ e.preventDefault(); press(); });
+    $('vbtn').addEventListener('pointerdown',e=>{ e.preventDefault(); lastXY={x:e.clientX,y:e.clientY}; press(); });
     if(!sb){ setDot('vdot','vst',false,'Votació no disponible'); $('vwho').textContent='Ara mateix no es pot votar'; return; }
     const poll=async()=>{ if(document.hidden) return; try{ lastVoter=await getEstat(); }catch(_){ } renderVoter(); };
     poll(); setInterval(poll,2500);
-    setInterval(flushVotes,1200);
+    setInterval(flushVotes,400);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); else flushVotes(); });
   }
   function saveMine(){ try{ localStorage.setItem('bdp_myvotes',JSON.stringify({ep:myEp,v:myVotes})); }catch(_){} }
   function press(){
     if(scrLive<0) return;
-    const t=Date.now(); if(t-lastPress<350) return; lastPress=t;
+    const t=Date.now(); if(t-lastPress<25) return; lastPress=t;
     const k='d'+scrLive, n=Math.min(CAP,(myVotes[k]||0)+1);
     if(n===myVotes[k]){ $('vmine').textContent=n+' · màxim!'; return; }
     myVotes[k]=n; $('vmine').textContent=n; saveMine();
-    $('vbtn').classList.add('hit'); setTimeout(()=>$('vbtn').classList.remove('hit'),90); if(navigator.vibrate) navigator.vibrate(20);
+    const b=$('vbtn'); b.classList.add('hit'); clearTimeout(hitT); hitT=setTimeout(()=>b.classList.remove('hit'),60); if(navigator.vibrate) navigator.vibrate(8);
+    const m=$('vmine'); m.classList.add('pop'); clearTimeout(popT); popT=setTimeout(()=>m.classList.remove('pop'),80);
+    vfx(lastXY);
+    if(!flushT) flushT=setTimeout(()=>{ flushT=0; flushVotes(); },120);
   }
-  let flushing=false;
+  let flushing=false, flushT=0, hitT=0, popT=0, pend=false, lastXY=null, vfxN=0;
+  function vfx(p){ if(vfxN>14) return; const f=document.createElement('div'); f.className='vfx'; f.textContent=Math.random()<.25?'⚡':'🔥'; vfxN++;
+    const r=$('vbtn').getBoundingClientRect(), x=p?p.x:r.left+r.width/2, y=p?p.y:r.top+r.height/2; f.style.left=(x-17)+'px'; f.style.top=(y-17)+'px'; document.body.appendChild(f);
+    const dx=(Math.random()-.5)*140, dy=-(110+Math.random()*130);
+    f.animate([{transform:'translate(0,0) scale(.7)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(1.3)`,opacity:0}],{duration:520+Math.random()*180,easing:'ease-out'}).onfinish=()=>{ f.remove(); vfxN--; }; }
   async function flushVotes(){
-    if(flushing || scrLive<0 || !myEp) return;
+    if(flushing){ pend=true; return; } if(scrLive<0 || !myEp) return;
     const k='d'+scrLive, n=myVotes[k]||0; if(!n || n<=(sentVotes[k]||0)) return;
     flushing=true;
     try{ const v=await rpc('batalla_vota',{p_voter:myId, p_ep:myEp, p_dj:scrLive, p_n:n}); if(v!==null) sentVotes[k]=Math.max(sentVotes[k]||0,v); else lastVoter=await getEstat().catch(()=>lastVoter); }catch(_){}
     flushing=false;
+    if(pend){ pend=false; flushVotes(); }
   }
   function renderVoter(){
     const d=lastVoter, st=d&&d.estat&&typeof d.estat==='object'?d.estat:null;
