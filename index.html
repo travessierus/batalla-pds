@@ -107,7 +107,7 @@
 </style>
 <section class="scene" data-dur="7">
   <div class="q q1">Qui farà</div>
-  <div class="q q2">tremolar Gràcia?</div>
+  <div class="q q2">tremolar la Vila?</div>
 </section>
 
 <!-- 6 · Carrer a carrer -->
@@ -131,10 +131,10 @@
   <div class="typ"><span id="typ"></span><span class="cur"></span></div>
 </section>
 
-<!-- 8 · I tu, de quin equip ets? -->
+<!-- 8 · I tu, de quin carrer ets? -->
 <section class="scene" data-dur="7">
   <div class="q q1">I tu,</div>
-  <div class="q q2">de quin equip ets?</div>
+  <div class="q q2">de quin carrer ets?</div>
 </section>
 
 <!-- 9 · Només visuals -->
@@ -277,6 +277,12 @@ body.voter #voter{display:flex}
   <div class="sec">Guanyador (toca dos cops per confirmar)</div>
   <div class="rgrid" id="wgrid"></div>
   <button class="rb wide" data-a="win" data-i="-1">Treure el guanyador</button>
+
+<div class="sec">Carrers de la batalla</div>
+<div class="mhint">Afegeix o treu carrers (de 2 a 10), canvia'n el nom o puja'n el logo. No s'aplica fins que premis «Desar».</div>
+<div id="rman"></div>
+<button class="rb wide" id="radd">+ Afegir carrer</button>
+<button class="rb" id="rsave">Desar els canvis</button>
 </div>
 
 <div id="voter">
@@ -286,6 +292,19 @@ body.voter #voter{display:flex}
   <div><div id="vcount">Les teves canyes a aquest carrer<b id="vmine">0</b></div>
   <div id="vstat"><span class="dot" id="vdot"></span><span id="vst">Connectant…</span></div></div>
 </div>
+
+<style>
+.live-logo.card{background:#fff;border-radius:2vh;padding:1.2vh 2vh;max-width:50vw;object-fit:contain}
+.mrow{display:grid;grid-template-columns:54px 1fr auto auto;gap:8px;align-items:center;margin-bottom:10px;border:2px solid #333;border-radius:16px;padding:8px}
+.mthumb{width:54px;height:54px;border-radius:10px;background:#1a1a1a;object-fit:contain;display:flex;align-items:center;justify-content:center;font-size:11px;color:#777;text-align:center}
+img.mthumb{background:#fff}
+.mname{min-width:0;font:700 16px Arial;padding:10px;border-radius:10px;border:2px solid #555;background:#111;color:#fff}
+.mbtn{min-height:44px!important;padding:6px 12px!important;font-size:12px!important;border-width:2px!important;white-space:nowrap}
+.mrow2{grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end}
+#rsave{width:100%;margin-top:6px}
+#rsave.dirty{background:var(--lime);color:#000}
+.mhint{font:12px Arial;color:#999;margin-bottom:10px}
+</style>
 <div id="rmsg"></div>
 <style>
 #pinbox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:20px}
@@ -342,7 +361,8 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
 <script>
 (() => {
   // Els 6 carrers, tal com surten al cartell
-  const STREETS = ['Perill','Perla','Tordera','Jesús','Progrés','Travessia'];
+  const DEFAULTS=[{id:0,nom:'Perill'},{id:1,nom:'Perla'},{id:2,nom:'Tordera'},{id:3,nom:'Jesús'},{id:4,nom:'Progrés'},{id:5,nom:'Travessia'}];
+  let STREETS=DEFAULTS.map(c=>c.nom), IDS=DEFAULTS.map(c=>c.id), LOGOS=DEFAULTS.map(()=>null);
 
   let BPM = 124;
   const LIME = '#c8f232';
@@ -355,11 +375,17 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   // ---- tapes ----
   const tt = 'FESTA POPULAR / '.repeat(14), tb = ('BATALLA DE PDs ★ ' + STREETS.map(s=>s.toUpperCase()).join(' VS ') + ' ★ ').repeat(3);
   $('tapeTop').textContent = tt + tt; $('tapeBot').textContent = tb + tb;
-  $('keysList').textContent = STREETS.map((s,i)=>`${i+1} ${s}`).join(', ');
-
-  // ---- grid ----
-  $('grid').innerHTML = STREETS.map((s,i)=>`<span class="pill ${i%2?'w':''}">${s}</span>` + (i<STREETS.length-1?'<span class="vs">VS</span>':'')).join('');
-  const gridPills = [...$('grid').querySelectorAll('.pill')];
+  let gridPills=[], pairs=[], pairIdx=0;
+  function buildStreetUI(){
+    const tb=('BATALLA DE PDs ★ ' + STREETS.map(x=>x.toUpperCase()).join(' VS ') + ' ★ ').repeat(3);
+    $('tapeBot').textContent = tb + tb;
+    $('keysList').textContent = STREETS.slice(0,9).map((x,i)=>`${i+1} ${x}`).join(', ');
+    const g=$('grid'); g.textContent=''; gridPills=[];
+    STREETS.forEach((x,i)=>{ const p=document.createElement('span'); p.className='pill '+(i%2?'w':''); p.textContent=x; g.appendChild(p); gridPills.push(p);
+      if(i<STREETS.length-1){ const v=document.createElement('span'); v.className='vs'; v.textContent='VS'; g.appendChild(v); } });
+    pairs=[]; for(let i=0;i<STREETS.length;i++) for(let j=i+1;j<STREETS.length;j++) pairs.push([i,j]);
+    pairs.sort(()=>Math.random()-.5); pairIdx=0;
+  }
 
   // ---- canvas ----
   let W,H;
@@ -414,6 +440,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
 
   function allowed(i){
     if (isWin(i)) return false;
+    if (scenes[i].dataset.kind==='duel' && STREETS.length<2) return false;
     if (isLiveScene(i)) return live>=0;
     if (onlyVisual) return scenes[i].dataset.kind==='ambient';
     return true;
@@ -432,10 +459,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     for(let k=1;k<=scenes.length;k++){ const n=(cur+dir*k+scenes.length*2)%scenes.length; if(allowed(n)){show(n);return;} }
   }
 
-  const PHRASE = 'Que guanyi el carrer que faci saltar més el barri. <b>Els altres, a casa a plorar.</b>';
-  let pairs=[]; for(let a=0;a<STREETS.length;a++) for(let b=a+1;b<STREETS.length;b++) pairs.push([a,b]);
-  pairs.sort(()=>Math.random()-.5);
-  let pairIdx=0;
+  const PHRASE = 'Que guanyi el carrer que faci saltar més el barri. <b>Tothom a la pista, a ballar i a donar-ho tot!</b>';
 
   function update(t,b){
     const el=t-start, k=scenes[cur].dataset.kind, bn=beatNum(t);
@@ -445,7 +469,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
       const lFirst = bn%2===0; $('dL').classList.toggle('fill',lFirst); $('dR').classList.toggle('fill',!lFirst); }
     if(k==='spot'){ const i=Math.floor(el/2)%STREETS.length; if(kindState.i!==i){ kindState.i=i; $('spot').textContent=STREETS[i]; $('spot').classList.toggle('l',i%2===0);} $('spot').style.transform=`scale(${1+b*.06})`; }
     if(k==='type'){ const plain=PHRASE.replace(/<\/?b>/g,''); const n=Math.min(plain.length,Math.floor(el*16));
-      if(kindState.n!==n){ kindState.n=n; const cut=plain.slice(0,n), bStart=plain.indexOf('Els altres');
+      if(kindState.n!==n){ kindState.n=n; const cut=plain.slice(0,n), bStart=plain.indexOf('Tothom a la pista');
         $('typ').innerHTML = n>bStart ? cut.slice(0,bStart)+'<b>'+cut.slice(bStart)+'</b>' : cut; } }
   }
 
@@ -462,16 +486,35 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   }
 
   // ---- en directe ----
+  function logoFor(i){ return LOGOS[i] || (STREETS[i]==='Travessia' ? LOGO_BLUE : null); }
+  function setLogo(id,i){ const el=$(id), src=logoFor(i); if(src){ el.src=src; el.style.display='block'; } else { el.removeAttribute('src'); el.style.display='none'; } el.classList.toggle('card', !!LOGOS[i]); }
+  function applyCarrers(list){
+    const liveId = live>=0 ? IDS[live] : -1, winId = winner>=0 ? IDS[winner] : -1, hadLive=live>=0, hadWin=winner>=0;
+    STREETS=list.map(c=>c.nom); IDS=list.map(c=>c.id); LOGOS=list.map(c=>c.logo||null);
+    live=IDS.indexOf(liveId); winner=IDS.indexOf(winId);
+    serverTot=STREETS.map(()=>0);
+    buildStreetUI();
+    $('badgeName').textContent=''; 
+    if(hadWin){ if(winner>=0) setWinner(winner); else setWinner(-1); }
+    if(hadLive){ if(live>=0) setLive(live); else setLive(-1); }
+    showBox(); pushState();
+  }
+  async function loadCarrers(){
+    if(!sb) return;
+    const r=await sb.from('batalla_carrers').select('id,nom,logo,ordre').order('ordre');
+    if(r.error || !Array.isArray(r.data) || r.data.length<2) return;
+    applyCarrers(r.data.map(c=>({id:c.id|0, nom:String(c.nom||'').slice(0,30), logo:(typeof c.logo==='string' && /^data:image\/(png|jpeg|webp);base64,/.test(c.logo)) ? c.logo : null})));
+  }
   function setLive(i){
     live=i;
     $('badge').classList.toggle('on', i>=0);
-    if(i>=0){ $('liveLogo').style.display = i===TRAV?'block':'none'; $('badgeName').textContent=STREETS[i]; $('liveName').textContent=STREETS[i]; if(winner<0) show(scenes.indexOf($('sLive'))); }
+    if(i>=0){ setLogo('liveLogo',i); $('badgeName').textContent=STREETS[i]; $('liveName').textContent=STREETS[i]; if(winner<0) show(scenes.indexOf($('sLive'))); }
     else if(isLiveScene(cur)) step(1);
     showBox(); pushState();
   }
   function setWinner(i){
     winner=i;
-    if(i>=0){ $('winLogo').style.display = i===TRAV?'block':'none'; $('winName').textContent=STREETS[i]; $('badge').classList.remove('on'); show(scenes.indexOf($('sWin'))); }
+    if(i>=0){ setLogo('winLogo',i); $('winName').textContent=STREETS[i]; $('badge').classList.remove('on'); show(scenes.indexOf($('sWin'))); }
     else { $('badge').classList.toggle('on', live>=0); show(0); }
     const tt=totals(); $('winVotes').textContent = i>=0 && tt[i]>0 ? '🔥 '+tt[i]+' canyes del públic' : '';
     showBox(); pushState();
@@ -494,11 +537,12 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   function togglePause(){ if(paused){ start+=performance.now()/1000-pauseT; paused=false; } else { pauseT=performance.now()/1000; paused=true; } pushState(); }
   function handle(m){
     if(!m || typeof m!=='object') return;
-    const i = Number.isInteger(m.i) && m.i>=-1 && m.i<STREETS.length ? m.i : null;
+    let i=null; if(m.i===-1) i=-1; else if(Number.isInteger(m.i) && IDS.indexOf(m.i)>=0) i=IDS.indexOf(m.i);
     if(m.a==='live' && i!==null) setLive(i);
     else if(m.a==='win' && i!==null) setWinner(i);
     else if(m.a==='tap') tap();
     else if(m.a==='bpm' && Number.isFinite(m.bpm) && m.bpm>=60 && m.bpm<=200){ BPM=Math.round(m.bpm); $('bpmNow').textContent=BPM; $('bpm').textContent=BPM+' BPM'; $('bpm').style.opacity=1; clearTimeout(tap.h); tap.h=setTimeout(()=>$('bpm').style.opacity=0,1500); }
+    else if(m.a==='carrers') loadCarrers();
     else if(m.a==='next') step(1);
     else if(m.a==='prev') step(-1);
     else if(m.a==='pause') togglePause();
@@ -514,7 +558,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     if(k==='f'){ try{ document.fullscreenElement?document.exitFullscreen():root.requestFullscreen(); }catch(_){} }
     else if(k==='h') $('help').classList.toggle('on');
     else if(k==='g') gMode=true;
-    else if(/^[0-9]$/.test(k)){ const n=+k-1; if(n>=STREETS.length) return; handle({a:gMode?'win':'live', i:n}); gMode=false; }
+    else if(/^[0-9]$/.test(k)){ const n=+k-1; if(n>=STREETS.length) return; handle({a:gMode?'win':'live', i:IDS[n]}); gMode=false; }
     else if(k==='t') handle({a:'tap'});
     else if(k==='a') handle({a:'vis'});
     else if(k==='q') handle({a:'qr'});
@@ -580,7 +624,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   async function pollTotals(){
     const ep=canyaEp; const r=await sb.from('batalla_totals').select('dj,total').eq('ep',ep);
     if(r.error){ netOk=false; return; } netOk=true; if(ep!==canyaEp) return;
-    const t=STREETS.map(()=>0); (r.data||[]).forEach(x=>{ if(x.dj>=0 && x.dj<t.length) t[x.dj]=x.total|0; });
+    const t=STREETS.map(()=>0); (r.data||[]).forEach(x=>{ const k=IDS.indexOf(x.dj); if(k>=0) t[k]=x.total|0; });
     const gained = live>=0 ? t[live]-serverTot[live] : 0;
     const changed = t.some((v,i)=>v!==serverTot[i]); serverTot=t;
     if(gained>0) flames(gained);
@@ -588,7 +632,11 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   }
 
   // ---------------------------------------------------------------- estat de la pantalla
-  function stateObj(){ return {live, winner, scene:cur, scenes:scenes.length, paused, vis:onlyVisual, qr:qrOn, bpm:BPM, ep:canyaEp, tot:totals()}; }
+  function cvHash(list){ const t=JSON.stringify(list.map(c=>[c.id,c.nom,c.logo?c.logo.length:0])); let h=0; for(let k=0;k<t.length;k++) h=(h*31+t.charCodeAt(k))|0; return h; }
+  function stateObj(){
+    const tot={}; IDS.forEach((id,k)=>{ tot[id]=serverTot[k]|0; });
+    return {live:live>=0?IDS[live]:-1, winner:winner>=0?IDS[winner]:-1, liveName:live>=0?STREETS[live]:'', winnerName:winner>=0?STREETS[winner]:'',
+      scene:cur, scenes:scenes.length, paused, vis:onlyVisual, qr:qrOn, bpm:BPM, ep:canyaEp, tot, cv:cvHash(IDS.map((id,k)=>({id,nom:STREETS[k],logo:LOGOS[k]})))}; }
   function pushState(){
     if(MODE!=='screen' || !screenOnline) return;
     clearTimeout(pushState.h); pushState.h=setTimeout(()=>{ rpc('batalla_set_estat',{p_pin:PIN, p_estat:stateObj()}).catch(()=>{}); },150);
@@ -600,6 +648,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     if(!ok) return;
     // recuperar la ronda de vots si la pàgina s'ha recarregat
     try{ const d=await getEstat(); const e=d&&d.estat; if(e && typeof e.ep==='string' && e.ep) { canyaEp=e.ep; saveCanya(); } }catch(_){}
+    try{ await loadCarrers(); }catch(_){}
     let lastId=0; try{ lastId=await rpc('batalla_ultim_cmd',{p_pin:PIN}); }catch(_){}
     screenOnline=true; pushState();
     every(600, async()=>{ const rows=await rpc('batalla_cmds_des_de',{p_pin:PIN, p_des:lastId}); (rows||[]).forEach(r=>{ lastId=Math.max(lastId,r.id); handle(r.cmd); }); });
@@ -612,20 +661,72 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
   const fresh = d => d && d.updated_at && (Date.now()-Date.parse(d.updated_at) < 30000);
 
   // ---------------------------------------------------------------- comandament
-  let rTaps=[];
+  let rTaps=[], carrersR=[], draft=[], draftDirty=false, lastRemote=null, remoteCv=null, armedDel=null;
+  const okLogo = l => typeof l==='string' && /^data:image\/(png|jpeg|webp);base64,/.test(l);
+  async function loadCarrersRemote(){
+    const r=await sb.from('batalla_carrers').select('id,nom,logo,ordre').order('ordre');
+    if(r.error || !Array.isArray(r.data) || !r.data.length) return false;
+    carrersR=r.data.map(c=>({id:c.id|0, nom:String(c.nom||'').slice(0,30), logo:okLogo(c.logo)?c.logo:null}));
+    remoteCv=cvHash(carrersR); buildRemoteGrids();
+    if(!draftDirty){ draft=carrersR.map(c=>({...c})); renderMan(); }
+    return true;
+  }
+  function buildRemoteGrids(){
+    const mk=(box,a)=>{ box.textContent=''; carrersR.forEach((c,i)=>{ const b=document.createElement('button'); b.className='rb'+(a==='win'?' gold':(i%2?' w':''));
+      b.textContent=(i+1)+' · '+c.nom; b.dataset.a=a; b.dataset.i=c.id; box.appendChild(b); }); };
+    mk($('rgrid'),'live'); mk($('wgrid'),'win');
+  }
+  function processLogo(file){ return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ URL.revokeObjectURL(url); const W0=img.naturalWidth||300, H0=img.naturalHeight||300;
+      for(const max of [420,320,240,180]){ const k=Math.min(1,max/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*k)), h=Math.max(1,Math.round(H0*k));
+        const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+        let d=c.toDataURL('image/webp',.88); if(d.indexOf('data:image/webp')!==0) d=c.toDataURL('image/png');
+        if(d.length<=200000){ res(d); return; } }
+      rej(new Error('massa gran')); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('imatge no valida')); }; img.src=url; }); }
+  function markDirty(){ draftDirty=true; $('rsave').classList.add('dirty'); }
+  function renderMan(){
+    const box=$('rman'); box.textContent='';
+    draft.forEach((c,i)=>{
+      const row=document.createElement('div'); row.className='mrow'; row.dataset.k=i;
+      let th; if(c.logo){ th=document.createElement('img'); th.src=c.logo; th.className='mthumb'; } else { th=document.createElement('div'); th.className='mthumb'; th.textContent='sense logo'; }
+      const inp=document.createElement('input'); inp.className='mname'; inp.value=c.nom; inp.maxLength=30; inp.placeholder='Nom del carrer'; inp.dataset.k=i;
+      const lab=document.createElement('label'); lab.className='rb w mbtn'; lab.textContent=c.logo?'Canviar logo':'Afegir logo';
+      const f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.hidden=true; f.dataset.k=i; lab.appendChild(f);
+      const del=document.createElement('button'); del.className='rb w mbtn mdel'; del.textContent='✕'; del.dataset.k=i; del.setAttribute('aria-label','Treure el carrer');
+      row.append(th,inp,lab,del);
+      if(c.logo){ const r2=document.createElement('div'); r2.className='mrow2'; const cl=document.createElement('button'); cl.className='rb w mbtn mclear'; cl.textContent='Treure el logo'; cl.dataset.k=i; r2.appendChild(cl); row.appendChild(r2); }
+      box.appendChild(row); });
+    $('radd').style.display = draft.length>=10 ? 'none' : 'block';
+  }
+  function nextId(){ let mx=-1; draft.forEach(c=>{ if(c.id>mx) mx=c.id; }); carrersR.forEach(c=>{ if(c.id>mx) mx=c.id; });
+    let st=-1; try{ st=parseInt(localStorage.getItem('bdp_maxid')||'-1',10); }catch(_){} if(Number.isFinite(st) && st>mx) mx=st;
+    const n=mx+1; try{ localStorage.setItem('bdp_maxid',String(n)); }catch(_){} return n; }
+  async function saveCarrers(){
+    const list=draft.map(c=>({id:c.id, nom:(c.nom||'').trim(), logo:c.logo||null}));
+    if(list.length<2){ rmsg('Calen almenys 2 carrers'); return; }
+    if(list.length>10){ rmsg('Com a màxim 10 carrers'); return; }
+    if(list.some(c=>!c.nom)){ rmsg('Hi ha un carrer sense nom'); return; }
+    if(list.some(c=>c.id>99)){ rmsg('Massa carrers nous creats. Avisa a qui manté la web.'); return; }
+    try{ await rpc('batalla_set_carrers',{p_pin:PIN, p_llista:list}); }
+    catch(e){ rmsg(e && /Nom|Logo|Cal|Carrers/.test(e.message||'') ? e.message : 'No s\'ha pogut desar. Revisa la connexió.'); return; }
+    draftDirty=false; $('rsave').classList.remove('dirty');
+    await loadCarrersRemote().catch(()=>{});
+    rpc('batalla_cmd',{p_pin:PIN, p_cmd:{a:'carrers'}}).catch(()=>{});
+    rmsg('Carrers desats ✔'); if(navigator.vibrate) navigator.vibrate(30);
+  }
   async function startRemote(){
     MODE='remote'; document.body.className='remote'; root.classList.add('scroll'); $('chooser').classList.remove('on');
-    const mk=(box,a)=>STREETS.forEach((s,i)=>{ const b=document.createElement('button'); b.className='rb'+(a==='win'?' gold':(i%2?' w':''));
-      b.textContent=(i+1)+' · '+s; b.dataset.a=a; b.dataset.i=i; box.appendChild(b); });
-    mk($('rgrid'),'live'); mk($('wgrid'),'win');
     $('rtap').nextElementSibling.firstChild.textContent='Toca 4 cops seguint el bombo · ';
     let armed=null;
     $('remote').addEventListener('click',e=>{
       const b=e.target.closest('button[data-a]'); if(!b) return;
       let a=b.dataset.a, i=b.dataset.i!==undefined?+b.dataset.i:undefined, extra={};
       const needs2 = (a==='win' && i>=0) || a==='reset';
+      const nomDe = id => (carrersR.find(c=>c.id===id)||{}).nom||'';
       if(needs2 && armed!==b){ document.querySelectorAll('.rb.arm').forEach(x=>x.classList.remove('arm')); armed=b; b.classList.add('arm');
-        rmsg(a==='reset' ? 'Toca de nou per posar tots els vots a zero' : 'Toca de nou per proclamar '+STREETS[i]);
+        rmsg(a==='reset' ? 'Toca de nou per posar tots els vots a zero' : 'Toca de nou per proclamar '+nomDe(i));
         setTimeout(()=>{ if(armed===b){ b.classList.remove('arm'); armed=null; } },4000); return; }
       if(needs2){ b.classList.remove('arm'); armed=null; }
       if(a==='tap'){ // el tempo es calcula al mòbil (la xarxa té retard)
@@ -640,21 +741,38 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
         .then(()=>{ if(navigator.vibrate) navigator.vibrate(25); setTimeout(pollRemote,700); })
         .catch(()=>rmsg('No s\'ha pogut enviar. Revisa la connexió.'));
     });
+    // gestor de carrers
+    $('rman').addEventListener('input',e=>{ const k=e.target.dataset && e.target.dataset.k; if(e.target.classList.contains('mname') && draft[k]){ draft[k].nom=e.target.value; markDirty(); } });
+    $('rman').addEventListener('change',async e=>{ const t=e.target; if(t.type!=='file' || !t.files || !t.files[0]) return; const k=+t.dataset.k;
+      try{ draft[k].logo=await processLogo(t.files[0]); markDirty(); renderMan(); rmsg('Logo carregat. Recorda prémer «Desar».'); }catch(err){ rmsg('No s\'ha pogut fer servir aquesta imatge'); } });
+    $('rman').addEventListener('click',e=>{
+      const cl=e.target.closest('.mclear'); if(cl){ draft[+cl.dataset.k].logo=null; markDirty(); renderMan(); return; }
+      const dl=e.target.closest('.mdel'); if(dl){ const k=+dl.dataset.k;
+        if(armedDel!==dl){ armedDel=dl; dl.textContent='Segur?'; dl.classList.add('arm'); setTimeout(()=>{ if(armedDel===dl){ armedDel=null; if(dl.isConnected){ dl.textContent='✕'; dl.classList.remove('arm'); } } },3500); return; }
+        armedDel=null; if(draft.length<=2){ rmsg('Calen almenys 2 carrers'); renderMan(); return; }
+        draft.splice(k,1); markDirty(); renderMan(); } });
+    $('radd').addEventListener('click',()=>{ if(draft.length>=10) return; draft.push({id:nextId(), nom:'', logo:null}); markDirty(); renderMan();
+      const ins=document.querySelectorAll('.mname'); if(ins.length) ins[ins.length-1].focus(); });
+    $('rsave').addEventListener('click',saveCarrers);
     if(!sb){ setDot('rdot','rstat',false,'Falta configurar config.js'); return; }
     const ok=await ensurePin('Introdueix el PIN de la comissió per fer servir el comandament.', false);
     if(!ok) return;
+    try{ await loadCarrersRemote(); }catch(_){}
+    if(!carrersR.length){ carrersR=DEFAULTS.map(c=>({...c,logo:null})); buildRemoteGrids(); draft=carrersR.map(c=>({...c})); renderMan(); }
     every(1000, pollRemote);
   }
-  let lastRemote=null;
-  async function pollRemote(){ try{ lastRemote=await getEstat(); }catch(_){ } renderRemote(); }
+  async function pollRemote(){
+    try{ lastRemote=await getEstat(); }catch(_){ }
+    const st=lastRemote&&lastRemote.estat; if(st && typeof st.cv==='number' && st.cv!==remoteCv && !draftDirty){ try{ await loadCarrersRemote(); }catch(_){} }
+    renderRemote();
+  }
   function renderRemote(){
     const d=lastRemote, st=d&&d.estat&&typeof d.estat==='object'?d.estat:null;
     if(!netOk) setDot('rdot','rstat',false,'Sense connexió…');
     else if(!fresh(d)) setDot('rdot','rstat',false,'Connectat, però la pantalla no respon');
     else setDot('rdot','rstat',true,'Connectat a la pantalla');
-    const nm=i=>(Number.isInteger(i)&&i>=0&&i<STREETS.length)?STREETS[i]:null;
     let txt='—';
-    if(st){ if(nm(st.winner)) txt='🏆 Guanya '+nm(st.winner); else if(nm(st.live)) txt='Ara punxa '+nm(st.live);
+    if(st){ if(st.winner>=0 && st.winnerName) txt='🏆 Guanya '+String(st.winnerName).slice(0,30); else if(st.live>=0 && st.liveName) txt='Ara punxa '+String(st.liveName).slice(0,30);
       else txt = st.vis ? 'Només visuals' : 'Escenes ('+((st.scene|0)+1)+'/'+(st.scenes|0)+')';
       if(st.paused) txt+=' · en pausa';
       if(Number.isFinite(st.bpm) && rTaps.length===0) $('rbpm').textContent=st.bpm; }
@@ -664,9 +782,9 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     $('rvis').classList.toggle('on', !!(st&&st.vis));
     $('rqr').classList.toggle('on', !!(st&&st.qr)); $('rqr').textContent = st&&st.qr===false ? 'QR amagat' : 'QR visible';
     const box=$('rcanya'); box.textContent='';
-    if(!st || !Array.isArray(st.tot)) box.textContent='Encara no hi ha dades';
-    else STREETS.map((s,i)=>[s, Number.isFinite(st.tot[i])?st.tot[i]:0]).sort((x,y)=>y[1]-x[1]).forEach(([s,v],k)=>{
-      const dv=document.createElement('div'); dv.append((k+1)+'. '+s+' — '); const bb=document.createElement('b'); bb.textContent='🔥 '+v; dv.append(bb); box.appendChild(dv); });
+    if(!st || !st.tot || typeof st.tot!=='object') box.textContent='Encara no hi ha dades';
+    else carrersR.map(c=>[c.nom, Number.isFinite(st.tot[c.id])?st.tot[c.id]:0]).sort((x,y)=>y[1]-x[1]).forEach(([nm,v],k)=>{
+      const dv=document.createElement('div'); dv.append((k+1)+'. '+nm+' — '); const bb=document.createElement('b'); bb.textContent='🔥 '+v; dv.append(bb); box.appendChild(dv); });
   }
 
   // ---------------------------------------------------------------- vot del públic
@@ -705,11 +823,11 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     const d=lastVoter, st=d&&d.estat&&typeof d.estat==='object'?d.estat:null;
     if(!netOk) setDot('vdot','vst',false,'Sense connexió…'); else if(!fresh(d)) setDot('vdot','vst',false,'Esperant la pantalla…'); else setDot('vdot','vst',true,'Connectat');
     if(st && typeof st.ep==='string' && st.ep!==myEp){ myEp=st.ep; myVotes={}; sentVotes={}; saveMine(); }
-    scrLive = st && fresh(d) && Number.isInteger(st.live) && st.live>=0 && st.live<STREETS.length && !(st.winner>=0) ? st.live : -1;
+    scrLive = st && fresh(d) && Number.isInteger(st.live) && st.live>=0 && st.live<100 && !(st.winner>=0) ? st.live : -1;
     const w=$('vwho');
-    if(scrLive>=0){ w.textContent=STREETS[scrLive]; w.className=''; $('vtop').textContent='Ara punxa'; }
+    if(scrLive>=0){ w.textContent=String(st.liveName||'').slice(0,40); w.className=''; $('vtop').textContent='Ara punxa'; }
     else { w.className='none'; $('vtop').textContent='Batalla de PDs';
-      w.textContent = st && st.winner>=0 && st.winner<STREETS.length ? '🏆 Guanya '+STREETS[st.winner]+'! Votació tancada.' : 'Ara no punxa ningú. Espera el següent carrer!'; }
+      w.textContent = st && st.winner>=0 && st.winnerName ? '🏆 Guanya '+String(st.winnerName).slice(0,40)+'! Votació tancada.' : 'Ara no punxa ningú. Espera el següent carrer!'; }
     $('vbtn').disabled = scrLive<0;
     $('vmine').textContent = scrLive>=0 ? (myVotes['d'+scrLive]||0) : 0;
   }
@@ -719,8 +837,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABKcAAAGwCAYAAAB8
     idle=setTimeout(()=>{ document.body.classList.add('idle'); $('hint').style.opacity=0; },3000); }
   addEventListener('mousemove',wake); wake();
 
-  $('logoBig').src=LOGO_BLUE; $('logoMini').src=LOGO_WHITE; $('liveLogo').src=LOGO_BLUE; $('winLogo').src=LOGO_BLUE;
-  const TRAV = STREETS.indexOf('Travessia');
+  $('logoBig').src=LOGO_BLUE; $('logoMini').src=LOGO_WHITE; buildStreetUI();
   // ---------------------------------------------------------------- arrencada
   const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth,innerHeight)<700;
   $('chRemote').onclick=startRemote; $('chVote').onclick=startVoter;
