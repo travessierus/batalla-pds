@@ -148,6 +148,11 @@
   <div class="mini">Batalla<br><span>de PDs</span></div>
 </section>
 
+<!-- 12-14 · Només efectes, sense textos -->
+<section class="scene" data-dur="14" data-kind="fx"></section>
+<section class="scene" data-dur="14" data-kind="fx"></section>
+<section class="scene" data-dur="14" data-kind="fx"></section>
+
 <!-- LIVE: a la cabina / guanyador -->
 <style>
   .live-lbl{font-family:var(--heavy);font-size:5vh;letter-spacing:.3em;color:var(--lime);margin-bottom:2vh}
@@ -394,7 +399,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   function resize(){ const d=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); }
   addEventListener('resize',resize); resize();
 
-  const beatLen = () => 60/BPM;
+  const beatLen = () => BPM>150 ? 120/BPM : 60/BPM;   // seguretat: mai més de 2,5 pulsos/s (fotosensibilitat)
   let beatZero = 0;
   const beatPhase = t => (((t - beatZero) / beatLen()) % 1 + 1) % 1;
   const beatNum = t => Math.floor((t - beatZero) / beatLen());
@@ -421,6 +426,36 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
         ctx.strokeStyle = i%3===0 ? 'rgba(255,255,255,'+p*.35+')' : 'rgba(200,242,50,'+p*.5+')';
         ctx.beginPath(); ctx.arc(W/2,H/2,p*p*R*(1+b*.05),0,7); ctx.stroke(); }
     },
+
+    tunnel(t,b){ // túnel d'hexàgons que s'acosta
+      const R=Math.hypot(W,H)*.62, N=16; ctx.save(); ctx.translate(W/2,H/2); ctx.lineJoin='round';
+      for(let k=0;k<N;k++){ const p=((k/N)+t*.10)%1, sz=Math.pow(p,2.3)*R*(1+b*.04);
+        ctx.save(); ctx.rotate(t*.22+k*.16+Math.sin(t*.5)*.3);
+        ctx.lineWidth=2+p*p*18; ctx.globalAlpha=Math.min(1,p*1.6);
+        ctx.strokeStyle = k%4===0 ? '#fff' : k%4===2 ? '#48a3e5' : LIME;
+        ctx.beginPath(); for(let j=0;j<6;j++){ const a=j/6*Math.PI*2; ctx[j?'lineTo':'moveTo'](Math.cos(a)*sz,Math.sin(a)*sz); } ctx.closePath(); ctx.stroke(); ctx.restore(); }
+      ctx.restore(); ctx.globalAlpha=1;
+    },
+    warp(t,b){ // viatge a velocitat llum: estels que surten del centre
+      const R=Math.hypot(W,H)*.6, N=380, sp=t*.22*(1+b*.2); ctx.save(); ctx.translate(W/2,H/2); ctx.lineCap='round';
+      for(let i=0;i<N;i++){ const hs=Math.sin(i*12.9898)*43758.5453, hr=hs-Math.floor(hs), z=(i*.61803+sp)%1, a=hr*Math.PI*2, z0=Math.max(0,z-.05-b*.02);
+        const r1=Math.pow(z,2.6)*R, r0=Math.pow(z0,2.6)*R, c=Math.cos(a), sn=Math.sin(a);
+        ctx.strokeStyle = i%5===0 ? '#fff' : i%5===1 ? '#48a3e5' : LIME; ctx.globalAlpha=Math.min(1,z*1.8); ctx.lineWidth=1+z*z*5;
+        ctx.beginPath(); ctx.moveTo(c*r0,sn*r0); ctx.lineTo(c*r1,sn*r1); ctx.stroke(); }
+      const g=ctx.createRadialGradient(0,0,0,0,0,Math.min(W,H)*(.22+b*.1)); g.addColorStop(0,'rgba(200,242,50,'+(.28+b*.12)+')'); g.addColorStop(1,'rgba(200,242,50,0)');
+      ctx.globalAlpha=1; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,Math.min(W,H)*.4,0,7); ctx.fill(); ctx.restore();
+    },
+    radial(t,b){ // espectre circular que respira
+      const m=Math.min(W,H), R0=m*.2*(1+b*.05), n=84; ctx.save(); ctx.translate(W/2,H/2); ctx.lineCap='round'; ctx.lineWidth=Math.max(4,W/n*.55);
+      for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+t*.18;
+        const v=(Math.sin(t*2.4+i*.37)*.5+.5)*.5+(Math.sin(t*5.3-i*.9)*.5+.5)*.25+b*.3, L=v*m*.26+m*.03;
+        ctx.strokeStyle = i%6===0 ? '#fff' : i%3===0 ? '#48a3e5' : LIME; ctx.globalAlpha=.92;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a)*R0,Math.sin(a)*R0); ctx.lineTo(Math.cos(a)*(R0+L),Math.sin(a)*(R0+L)); ctx.stroke();
+        ctx.globalAlpha=.4; ctx.beginPath(); ctx.moveTo(Math.cos(a)*(R0*.9),Math.sin(a)*(R0*.9)); ctx.lineTo(Math.cos(a)*(R0*.9-L*.35),Math.sin(a)*(R0*.9-L*.35)); ctx.stroke(); }
+      ctx.globalAlpha=1; ctx.lineWidth=5; ctx.strokeStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,R0*.9,0,7); ctx.stroke();
+      ctx.fillStyle='rgba(200,242,50,'+(.18+b*.2)+')'; ctx.beginPath(); ctx.arc(0,0,R0*.62*(1+b*.08),0,7); ctx.fill();
+      ctx.restore();
+    },
     ambient(t,b){ // més potent, per a l'escena sense textos
       FX.rings(t,b);
       const n=24, w=W/n;
@@ -430,10 +465,9 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
         ctx.fillRect(i*w+3,H/2-v*H*.4,w-6,v*H*.8);
       }
       ctx.globalAlpha=1;
-      if (b>.9 && beatNum(t)%8===0){ ctx.fillStyle='rgba(200,242,50,.35)'; ctx.fillRect(0,0,W,H); } // flash cada 8 temps
     }
   };
-  const fxFor = ['eq','rings','stripes','eq','rings','stripes','eq','stripes','rings','ambient','rings','rings'];
+  const fxFor = ['eq','rings','stripes','eq','rings','stripes','eq','stripes','rings','ambient','tunnel','warp','radial','rings','rings'];
 
   // ---- escenes ----
   let cur=0, start=0, paused=false, pauseT=0, onlyVisual=false, live=-1, winner=-1, kindState={};
@@ -444,7 +478,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     if (isWin(i)) return false;
     if (scenes[i].dataset.kind==='duel' && STREETS.length<2) return false;
     if (isLiveScene(i)) return live>=0;
-    if (onlyVisual) return scenes[i].dataset.kind==='ambient';
+    if (onlyVisual) return scenes[i].dataset.kind==='ambient' || scenes[i].dataset.kind==='fx';
     return true;
   }
   function show(i){
@@ -453,7 +487,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     const k=scenes[i].dataset.kind;
     if(k==='words') scenes[i].querySelectorAll('.w3 div').forEach(d=>d.classList.remove('in'));
     if(k==='type') $('typ').innerHTML='';
-    document.body.classList.toggle('notape', k==='ambient' || k==='win');
+    document.body.classList.toggle('notape', k==='ambient' || k==='fx' || k==='win');
     showBox(); pushState();
   }
   function step(dir){
