@@ -9,6 +9,6 @@
 //  ⚠️ MAI la clau "service_role" ni la "secret": donen control total.
 // =====================================================================
 window.BDP_CONFIG = {
-  url: 'https://XXXX.supabase.co',
-  key: 'ENGANXA_AQUI_LA_CLAU_PUBLICA'
+  url: 'https://ibdtisujmzculokamhxk.supabase.co',
+  key: 'sb_publishable_8FBSJiM5lxxXEBMFUHRT7A_mH0aO9pV'
 };
