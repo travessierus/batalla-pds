@@ -184,6 +184,27 @@
 <section class="scene" data-dur="16" data-kind="rum"></section>
 <section class="scene" data-dur="16" data-kind="rum"></section>
 
+<section class="scene" data-dur="14" data-kind="score" id="sScore">
+  <div class="sc-lbl">MARCADOR DE LA BATALLA</div>
+  <div class="sc-sub">🔥 MÉS CANYA · el públic ho decideix</div>
+  <div id="scoreList"></div>
+</section>
+<style>
+  #sScore{justify-content:flex-start;padding-top:7vh}
+  .sc-lbl{font-family:var(--cond);font-size:9vh;line-height:1;color:#fff;letter-spacing:.04em;text-transform:uppercase}
+  .sc-sub{font-family:var(--heavy);font-size:2.4vh;color:var(--lime);letter-spacing:.25em;margin:1vh 0 2.4vh}
+  #scoreList{position:relative;width:86vw}
+  .srow{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:1.6vw;background:rgba(0,0,0,.55);border:.4vh solid rgba(255,255,255,.18);border-radius:2vh;padding:0 2vw;transition:transform .8s cubic-bezier(.2,.8,.2,1),height .4s}
+  .srow.first{border-color:var(--lime);box-shadow:0 0 3vh rgba(200,242,50,.4)}
+  .srank{font-family:var(--cond);font-size:6vh;width:4vw;color:var(--lime);text-align:center}
+  .slogo{height:70%;max-width:9vw;object-fit:contain;border-radius:1vh;display:none}
+  .slogo.card{background:#fff;padding:.4vh .8vh}
+  .sname{font-family:var(--cond);font-size:6.4vh;text-transform:uppercase;width:19vw;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sbar{flex:1;height:46%;background:rgba(255,255,255,.12);border-radius:5vh;overflow:hidden}
+  .sbar i{display:block;height:100%;width:2%;border-radius:5vh;background:linear-gradient(90deg,#48a3e5,var(--lime));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .srow.first .sbar i{background:linear-gradient(90deg,var(--lime),#fff)}
+  .sval{font-family:var(--cond);font-size:6vh;min-width:16vw;text-align:right;white-space:nowrap}
+</style>
 <!-- LIVE: a la cabina / guanyador -->
 <style>
   .live-lbl{font-family:var(--heavy);font-size:5vh;letter-spacing:.3em;color:var(--lime);margin-bottom:2vh}
@@ -303,6 +324,7 @@ body.voter #voter{display:flex}
   <div class="rgrid" id="rgrid"></div>
   <button class="rb wide" data-a="live" data-i="-1">Ningú punxa · tornar a les escenes</button>
   <div class="sec">Escenes</div>
+  <button class="rb wide tog" id="rscore" data-a="score">🏆 Marcador de la batalla</button>
   <div class="row2"><button class="rb w" data-a="prev">◀ Anterior</button><button class="rb w" data-a="next">Següent ▶</button></div>
   <div class="row2"><button class="rb w tog" id="rpause" data-a="pause">Pausa</button><button class="rb w tog" id="rvis" data-a="vis">Sense textos</button></div>
   <div class="row2" style="grid-template-columns:1fr"><button class="rb wide tog" id="rsm" data-a="smooth">Mode suau · fosa lenta</button></div>
@@ -385,6 +407,7 @@ img.mthumb{background:#fff}
   <kbd>1</kbd>…<kbd id="keysMax">6</kbd> qui punxa ara (<span id="keysList"></span>) &nbsp; <kbd>0</kbd> treure-ho<br>
   <kbd>G</kbd> + número: proclamar guanyador (<kbd>G</kbd> <kbd>0</kbd> per treure-ho)<br>
   <kbd>T</kbd> tocar 4 cops al ritme de la música per sincronitzar (ara <span id="bpmNow"></span> BPM)<br>
+  <kbd>K</kbd> mostrar el marcador de la batalla (queda fix fins que premis → o triïs un carrer)<br>
   <kbd>R</kbd> mode rumba: trencadís, ventalls, bombetes, claus, posta de sol… (activar / desactivar)<br>
   <kbd>M</kbd> mode festa: banderins, confeti, focus i bola de miralls (activar / desactivar)<br>
   <kbd>S</kbd> mode suau: només visuals fluids amb fosa lenta (activar / desactivar)<br>
@@ -724,15 +747,18 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
       ctx.globalAlpha=1;
     }
   };
-  const fxFor = ['eq','rings','stripes','eq','rings','stripes','eq','stripes','rings','ambient','tunnel','warp','radial','aurora','blobs','banderins','confeti','focos','bola','fuegos','farolillos','serpentines','neo','vinils','ola','lluernes','mosaic','trencadis','abanicos','cordes','palmas','clavells','bombetes','posta','volants','rings','rings'];
+  const fxFor = ['eq','rings','stripes','eq','rings','stripes','eq','stripes','rings','ambient','tunnel','warp','radial','aurora','blobs','banderins','confeti','focos','bola','fuegos','farolillos','serpentines','neo','vinils','ola','lluernes','mosaic','trencadis','abanicos','cordes','palmas','clavells','bombetes','posta','volants','rings','rings','rings'];
 
   // ---- escenes ----
   let smooth=false, fest=false, rumba=false, trPrimed=false, trPrev=null, trT0=0, cur=0, start=0, paused=false, pauseT=0, onlyVisual=false, live=-1, winner=-1, kindState={};
   const now = () => paused ? pauseT : performance.now()/1000;
+  const isScore = i => scenes[i].dataset.kind==='score';
+  let holdScore=false, scoreRows=[];
   const isLiveScene = i => scenes[i].dataset.kind==='live', isWin = i => scenes[i].dataset.kind==='win';
 
   function allowed(i){
     if (isWin(i)) return false;
+    if (isScore(i)) return !(smooth||fest||rumba||onlyVisual);
     if (scenes[i].dataset.kind==='duel' && STREETS.length<2) return false;
     if (isLiveScene(i)) return live>=0;
     if (rumba) return scenes[i].dataset.kind==='rum';
@@ -744,15 +770,16 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   function show(i){
     scenes.forEach((s,k)=>s.classList.toggle('on',k===i));
     if((smooth||fest||rumba) && i!==cur){ trPrev=fxFor[cur]||'eq'; trT0=now(); trPrimed=false; } else trPrev=null;
-    cur=i; start=now(); kindState={};
+    if(!isScore(i)) holdScore=false;
+    cur=i; start=now(); kindState={}; if(isScore(i)) renderScore();
     const k=scenes[i].dataset.kind;
     if(k==='words') scenes[i].querySelectorAll('.w3 div').forEach(d=>d.classList.remove('in'));
     if(k==='type') $('typ').innerHTML='';
-    document.body.classList.toggle('notape', k==='ambient' || k==='fx' || k==='sm' || k==='fest' || k==='rum' || k==='win');
+    document.body.classList.toggle('notape', k==='ambient' || k==='fx' || k==='sm' || k==='fest' || k==='rum' || k==='win' || k==='score');
     showBox(); pushState();
   }
   function step(dir){
-    if (winner>=0) return;
+    if (winner>=0 && !isScore(cur)) return;
     for(let k=1;k<=scenes.length;k++){ const n=(cur+dir*k+scenes.length*2)%scenes.length; if(allowed(n)){show(n);return;} }
   }
 
@@ -791,7 +818,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
       update(t,b);
     }
     const d=(smooth||fest||rumba) ? Math.max(+scenes[cur].dataset.dur,14) : +scenes[cur].dataset.dur;
-    if(!paused && d>0 && t-start>d) step(1);
+    if(!paused && !(holdScore && isScore(cur)) && d>0 && t-start>d) step(1);
     requestAnimationFrame(frame);
   }
 
@@ -803,7 +830,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     STREETS=list.map(c=>c.nom); IDS=list.map(c=>c.id); LOGOS=list.map(c=>c.logo||null);
     live=IDS.indexOf(liveId); winner=IDS.indexOf(winId);
     serverTot=STREETS.map(()=>0);
-    buildStreetUI();
+    buildStreetUI(); buildScore();
     $('badgeName').textContent=''; 
     if(hadWin){ if(winner>=0) setWinner(winner); else setWinner(-1); }
     if(hadLive){ if(live>=0) setLive(live); else setLive(-1); }
@@ -856,6 +883,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     else if(m.a==='next') step(1);
     else if(m.a==='prev') step(-1);
     else if(m.a==='pause') togglePause();
+    else if(m.a==='score'){ holdScore=true; show(scenes.indexOf($('sScore'))); }
     else if(m.a==='vis'){ onlyVisual=!onlyVisual; if(winner<0) step(1); }
     else if(m.a==='rumba'){ rumba=!rumba; if(rumba){ smooth=false; fest=false; onlyVisual=false; } document.body.classList.toggle('smooth',smooth||fest||rumba); trPrev=null; if(winner<0 && live<0 && !allowed(cur)) step(1); }
     else if(m.a==='festa'){ fest=!fest; if(fest){ smooth=false; rumba=false; onlyVisual=false; } document.body.classList.toggle('smooth',smooth||fest||rumba); trPrev=null; if(winner<0 && live<0 && !allowed(cur)) step(1); }
@@ -875,6 +903,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     else if(k==='t') handle({a:'tap'});
     else if(k==='a') handle({a:'vis'});
     else if(k==='s') handle({a:'smooth'});
+    else if(k==='k') handle({a:'score'});
     else if(k==='m') handle({a:'festa'});
     else if(k==='r') handle({a:'rumba'});
     else if(k==='q') handle({a:'qr'});
@@ -921,12 +950,28 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   try{ const sv=JSON.parse(localStorage.getItem('bdp_web_canya')||'null'); if(sv && sv.ep){ canyaEp=String(sv.ep); qrOn=sv.qr!==false; } }catch(_){}
   function saveCanya(){ try{ localStorage.setItem('bdp_web_canya',JSON.stringify({ep:canyaEp,qr:qrOn})); }catch(_){} }
   function totals(){ return serverTot.slice(); }
+  function buildScore(){
+    const box=$('scoreList'); if(!box) return; box.textContent='';
+    scoreRows=STREETS.map((nm,i)=>{ const row=document.createElement('div'); row.className='srow';
+      const rk=document.createElement('span'); rk.className='srank'; const lg=document.createElement('img'); lg.className='slogo'; lg.alt='';
+      const nmE=document.createElement('span'); nmE.className='sname'; nmE.textContent=nm; const bar=document.createElement('div'); bar.className='sbar'; bar.appendChild(document.createElement('i'));
+      const v=document.createElement('b'); v.className='sval'; row.append(rk,lg,nmE,bar,v); box.appendChild(row);
+      const src=logoFor(i); if(src){ lg.src=src; lg.style.display='block'; lg.classList.toggle('card',!!LOGOS[i]); } return row; });
+    renderScore();
+  }
+  function renderScore(){
+    const box=$('scoreList'); if(!box || !scoreRows.length) return; const tt=serverTot, N=STREETS.length, max=Math.max(1,...tt), rh=Math.min(12.5,64/N);
+    box.style.height=(rh*N)+'vh';
+    STREETS.map((_,i)=>i).sort((a,b)=>tt[b]-tt[a]||a-b).forEach((i,rank)=>{ const row=scoreRows[i]; if(!row) return;
+      row.style.height=(rh*.86)+'vh'; row.style.transform='translateY('+(rank*rh)+'vh)'; row.classList.toggle('first', rank===0 && tt[i]>0);
+      row.children[0].textContent = (rank===0 && tt[i]>0) ? '👑' : (rank+1); row.children[3].firstChild.style.width=Math.max(2,tt[i]/max*100)+'%'; row.children[4].textContent='🔥 '+fmt(tt[i]); });
+  }
   const fmt=n=>Number(n).toLocaleString('de-DE');
   let cTarget=0, cShown=0, cAnim=0;
   function stepC(){ const d=cTarget-cShown; if(d<=0){ clearInterval(cAnim); cAnim=0; cShown=cTarget; } else cShown+=Math.max(1,Math.ceil(d/5)); $('cn').textContent=fmt(cShown); }
   function showBox(){
     if(MODE!=='screen') return;
-    $('cbox').classList.toggle('off', !qrOn || winner>=0 || onlyVisual || !sb);
+    $('cbox').classList.toggle('off', !qrOn || winner>=0 || onlyVisual || !sb || isScore(cur));
     const tt=totals();
     cTarget = live>=0 ? tt[live] : tt.reduce((x,y)=>x+y,0); if(cTarget<cShown || !cAnim) { if(cTarget<cShown) cShown=cTarget; $('cn').textContent=fmt(cShown); } if(cTarget>cShown && !cAnim) cAnim=setInterval(stepC,35);
     $('cfor').textContent = live>=0 ? STREETS[live] : 'en total';
@@ -947,7 +992,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     const gained = live>=0 ? t[live]-serverTot[live] : 0;
     const changed = t.some((v,i)=>v!==serverTot[i]); serverTot=t;
     if(gained>0) flames(gained);
-    if(changed){ showBox(); if(winner>=0) $('winVotes').textContent = t[winner]>0 ? '🔥 '+fmt(t[winner])+' canyes del públic' : ''; pushState(); }
+    if(changed){ renderScore(); showBox(); if(winner>=0) $('winVotes').textContent = t[winner]>0 ? '🔥 '+fmt(t[winner])+' canyes del públic' : ''; pushState(); }
   }
 
   // ---------------------------------------------------------------- estat de la pantalla
@@ -955,7 +1000,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   function stateObj(){
     const tot={}; IDS.forEach((id,k)=>{ tot[id]=serverTot[k]|0; });
     return {live:live>=0?IDS[live]:-1, winner:winner>=0?IDS[winner]:-1, liveName:live>=0?STREETS[live]:'', winnerName:winner>=0?STREETS[winner]:'',
-      scene:cur, scenes:scenes.length, paused, vis:onlyVisual, sm:smooth, fe:fest, ru:rumba, qr:qrOn, bpm:BPM, ep:canyaEp, tot, cv:cvHash(IDS.map((id,k)=>({id,nom:STREETS[k],logo:LOGOS[k]})))}; }
+      scene:cur, scenes:scenes.length, paused, vis:onlyVisual, sm:smooth, fe:fest, ru:rumba, sco:isScore(cur), qr:qrOn, bpm:BPM, ep:canyaEp, tot, cv:cvHash(IDS.map((id,k)=>({id,nom:STREETS[k],logo:LOGOS[k]})))}; }
   function pushState(){
     if(MODE!=='screen' || !screenOnline) return;
     clearTimeout(pushState.h); pushState.h=setTimeout(()=>{ rpc('batalla_set_estat',{p_pin:PIN, p_estat:stateObj()}).catch(()=>{}); },150);
@@ -1091,14 +1136,14 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     else if(!fresh(d)) setDot('rdot','rstat',false,'Connectat, però la pantalla no respon');
     else setDot('rdot','rstat',true,'Connectat a la pantalla');
     let txt='—';
-    if(st){ if(st.winner>=0 && st.winnerName) txt='🏆 Guanya '+String(st.winnerName).slice(0,30); else if(st.live>=0 && st.liveName) txt='Ara punxa '+String(st.liveName).slice(0,30);
+    if(st){ if(st.sco) txt='🏆 Marcador'; else if(st.winner>=0 && st.winnerName) txt='🏆 Guanya '+String(st.winnerName).slice(0,30); else if(st.live>=0 && st.liveName) txt='Ara punxa '+String(st.liveName).slice(0,30);
       else txt = st.ru ? 'Mode rumba' : st.fe ? 'Mode festa' : st.sm ? 'Mode suau' : st.vis ? 'Només visuals' : 'Escenes ('+((st.scene|0)+1)+'/'+(st.scenes|0)+')';
       if(st.paused) txt+=' · en pausa';
       if(Number.isFinite(st.bpm) && rTaps.length===0) $('rbpm').textContent=st.bpm; }
     $('rnow').textContent=txt;
     document.querySelectorAll('#rgrid .rb').forEach(b=>b.classList.toggle('on', !!st && +b.dataset.i===st.live));
     $('rpause').classList.toggle('on', !!(st&&st.paused)); $('rpause').textContent = st&&st.paused ? 'Continuar' : 'Pausa';
-    $('rvis').classList.toggle('on', !!(st&&st.vis)); $('rsm').classList.toggle('on', !!(st&&st.sm)); $('rfe').classList.toggle('on', !!(st&&st.fe)); $('rru').classList.toggle('on', !!(st&&st.ru));
+    $('rvis').classList.toggle('on', !!(st&&st.vis)); $('rsm').classList.toggle('on', !!(st&&st.sm)); $('rfe').classList.toggle('on', !!(st&&st.fe)); $('rru').classList.toggle('on', !!(st&&st.ru)); $('rscore').classList.toggle('on', !!(st&&st.sco));
     $('rqr').classList.toggle('on', !!(st&&st.qr)); $('rqr').textContent = st&&st.qr===false ? 'QR amagat' : 'QR visible';
     const box=$('rcanya'); box.textContent='';
     if(!st || !st.tot || typeof st.tot!=='object') box.textContent='Encara no hi ha dades';
@@ -1164,7 +1209,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     idle=setTimeout(()=>{ document.body.classList.add('idle'); $('hint').style.opacity=0; },3000); }
   addEventListener('mousemove',wake); wake();
 
-  $('logoBig').src=LOGO_BLUE; $('logoMini').src=LOGO_WHITE; buildStreetUI();
+  $('logoBig').src=LOGO_BLUE; $('logoMini').src=LOGO_WHITE; buildStreetUI(); buildScore();
   // ---------------------------------------------------------------- arrencada
   const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth,innerHeight)<700;
   $('chRemote').onclick=startRemote; $('chVote').onclick=startVoter;
