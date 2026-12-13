@@ -320,12 +320,14 @@ body.results #results{display:block}
 .rt2{font-family:var(--cond);font-size:min(11vw,6vh);color:#fff;letter-spacing:.04em;line-height:1;text-transform:uppercase}
 .rsess{font:700 min(3.3vw,1.8vh) var(--heavy);color:var(--lime);letter-spacing:.16em;margin-top:.8vh;text-transform:uppercase}
 #rList{width:100%;display:flex;flex-direction:column;gap:1.1vh}
-.rrow{display:flex;align-items:center;gap:2.6vw;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:0 3vw}
+.rrow{display:flex;align-items:center;gap:2.6vw;background:#16161f;border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:none}.rrow::-webkit-scrollbar{display:none}
+.rrow>.rrk{padding-left:3vw;width:12vw;box-sizing:content-box;position:sticky;left:0;background:#16161f;z-index:2;align-self:stretch;display:flex;align-items:center;justify-content:center}.rrow>.rvl{position:sticky;right:0;background:#16161f;z-index:2;align-self:stretch;display:flex;align-items:center;padding:0 3vw 0 2vw}
+.rrow.first,.rrow.first>.rrk,.rrow.first>.rvl{background:#1d2310}
 .rrow.first{border-color:var(--lime);box-shadow:0 0 22px rgba(200,242,50,.35)}
 .rrk{font-family:var(--cond);font-size:min(8vw,4.2vh);color:var(--lime);width:9vw;text-align:center;flex:none}
-.rlg{height:62%;width:11vw;object-fit:contain;border-radius:8px;display:none;flex:none}.rlg.card{background:#fff;padding:2px 4px}
-.rmid{flex:1;min-width:0}
-.rnm{font-family:var(--cond);font-size:min(8vw,4.2vh);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.rlg{height:62%;width:11vw;flex:none;object-fit:contain;border-radius:8px;display:none;flex:none}.rlg.card{background:#fff;padding:2px 4px}
+.rmid{flex:1 0 auto;min-width:34vw}
+.rnm{font-family:var(--cond);font-size:min(8vw,4.2vh);text-transform:uppercase;white-space:nowrap;line-height:1.05}
 .rbr{height:min(2.4vw,1.2vh);margin-top:.6vh;background:rgba(255,255,255,.14);border-radius:9px;overflow:hidden}
 .rbr i{display:block;height:100%;width:2%;border-radius:9px;background:linear-gradient(90deg,#48a3e5,var(--lime))}
 .rrow.first .rbr i{background:linear-gradient(90deg,var(--lime),#fff)}
@@ -367,7 +369,7 @@ body.results #results{display:block}
   <section class="rcard r3" id="rc3">
     <h2>Sessions anteriors</h2>
     <div id="rSessList"></div>
-    <div class="rnote" style="margin-top:1.6vh">Toca una sessió per veure'n el marcador.<br>Els vots es guarden i no es perden mai.</div>
+    <div class="rnote" style="margin-top:1.6vh">Toca una sessió per veure'n el marcador. Llisca cada fila cap als costats per veure el nom complet.<br>Els vots es guarden i no es perden mai.</div>
   </section>
   <section class="rcard r4" id="rc4">
     <h2>Guardar i compartir</h2>
@@ -410,6 +412,9 @@ body.results #results{display:block}
   <div class="rgrid" id="wgrid"></div>
   <button class="rb wide" data-a="win" data-i="-1">Treure el guanyador</button>
 
+<div class="sec">Sessions de vots</div>
+<div class="mhint">Cada «Posar a zero» crea una sessió nova. Aquí pots esborrar-ne d'antigues (no es pot desfer). La sessió activa no es pot esborrar. Abans de res, descarrega la còpia (CSV) des de <b>#resultats</b>.</div>
+<div id="rsess"></div>
 <div class="sec">Carrers de la batalla</div>
 <div class="mhint">Afegeix o treu carrers (de 2 a 10), canvia'n el nom o puja'n el logo. No s'aplica fins que premis «Desar».</div>
 <div id="rman"></div>
@@ -1151,9 +1156,31 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     rpc('batalla_cmd',{p_pin:PIN, p_cmd:{a:'carrers'}}).catch(()=>{});
     rmsg('Carrers desats ✔'); if(navigator.vibrate) navigator.vibrate(30);
   }
+
+  // ---- sessions de vots (esborrar antigues)
+  let sessArm=null, sessHT=null;
+  async function loadSessionsRemote(){
+    const box=$('rsess'); if(!box) return;
+    let rows=[], cur=null;
+    try{ const r=await sb.from('batalla_totals').select('ep,dj,total'); if(r.error) throw r.error; rows=r.data||[]; const d=await getEstat(); cur=d&&d.estat&&typeof d.estat.ep==='string'?d.estat.ep:null; }
+    catch(_){ box.textContent='No es poden llegir les sessions ara mateix.'; return; }
+    const m=new Map(); rows.forEach(x=>{ const e=String(x.ep); m.set(e,(m.get(e)||0)+(x.total|0)); });
+    const list=[...m.entries()].filter(a=>a[1]>0).sort((a,b)=>(Number(b[0])||0)-(Number(a[0])||0));
+    box.textContent='';
+    if(!list.length){ box.textContent='Cap sessió amb vots.'; return; }
+    list.forEach(([ep,sum])=>{ const isCur=ep===cur, b=document.createElement('button'); b.className='rb wide'; const base=resDate(ep)+' · 🔥 '+fmt(sum)+(isCur?' · ACTIVA':'');
+      b.textContent=(isCur?'':'🗑 ')+base; if(isCur){ b.disabled=true; b.style.opacity=.55; }
+      b.onclick=async()=>{ if(sessArm!==ep){ sessArm=ep; clearTimeout(sessHT); sessHT=setTimeout(()=>{ sessArm=null; loadSessionsRemote(); },5000); b.textContent='⚠ Segur? Toca de nou per ESBORRAR '+resDate(ep); b.style.borderColor='#ff5a5a'; return; }
+        sessArm=null; clearTimeout(sessHT);
+        try{ await rpc('batalla_esborra_sessio',{p_pin:PIN,p_ep:ep}); rmsg('Sessió esborrada ✔'); }
+        catch(e){ rmsg(e && /activa|PIN/.test(e.message||'') ? e.message : 'No s\'ha pogut esborrar. Has executat l\'SQL nou?'); }
+        loadSessionsRemote(); };
+      box.appendChild(b); });
+  }
   async function startRemote(){
     MODE='remote'; document.body.className='remote'; root.classList.add('scroll'); $('chooser').classList.remove('on');
     $('rtap').nextElementSibling.firstChild.textContent='Toca 4 cops seguint el bombo · ';
+    loadSessionsRemote(); setInterval(loadSessionsRemote,15000);
     let armed=null;
     $('remote').addEventListener('click',e=>{
       const b=e.target.closest('button[data-a]'); if(!b) return;
@@ -1304,7 +1331,7 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
         const rk=document.createElement('span'); rk.className='rrk'; rk.textContent=(k===0&&e.total>0)?'👑':String(k+1);
         const lg=document.createElement('img'); lg.className='rlg'+(e.custom?' card':''); lg.alt=''; if(e.logo){ lg.src=e.logo; lg.style.display='block'; }
         const mid=document.createElement('div'); mid.className='rmid'; const nm=document.createElement('div'); nm.className='rnm'; nm.textContent=e.nom; const br=document.createElement('div'); br.className='rbr'; const bi=document.createElement('i'); bi.style.width=Math.max(2,e.total/max*100)+'%'; br.appendChild(bi); mid.append(nm,br);
-        const vl=document.createElement('span'); vl.className='rvl'; vl.textContent='🔥 '+fmt(e.total); row.append(rk,lg,mid,vl); box.appendChild(row); }); }
+        const vl=document.createElement('span'); vl.className='rvl'; vl.textContent='🔥 '+fmt(e.total); row.append(rk,mid,lg,vl); box.appendChild(row); }); }
     $('rFoot').textContent = fmt(sum)+' canyes del públic · '+(ent.filter(e=>e.total>0).length)+' carrers amb vots';
     // targeta 2: ara a la taula / guanyador
     const cars=resCarrers(), byId=id=>cars.find(c=>c.id===id), fr=fresh(resEstat);
@@ -1343,9 +1370,9 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     ent.forEach((e,k)=>{ const y=top+k*rh, h=rh-gap, first=k===0&&e.total>0;
       x.fillStyle='rgba(255,255,255,.07)'; x.strokeStyle=first?'#c8f232':'rgba(255,255,255,.2)'; x.lineWidth=first?5:3; x.beginPath(); x.roundRect(50,y,W2-100,h,26); x.fill(); x.stroke();
       x.textAlign='center'; x.fillStyle='#c8f232'; x.font=Math.min(80,h*.5)+'px Anton, Impact, sans-serif'; x.fillText(first?'👑':String(k+1),122,y+h*.66);
-      let tx=200; const im=imgs[k]; if(im){ const lh=h*.62, lw=Math.min(190,lh*im.width/im.height); if(e.custom){ x.fillStyle='#fff'; x.beginPath(); x.roundRect(tx-6,y+(h-lh)/2-6,lw+12,lh+12,10); x.fill(); } x.drawImage(im,tx,y+(h-lh)/2,lw,lh); tx+=lw+30; }
-      x.textAlign='left'; x.fillStyle='#fff'; x.font=Math.min(80,h*.42)+'px Anton, Impact, sans-serif'; let nm=e.nom.toUpperCase(); while(x.measureText(nm).width>W2-tx-330 && nm.length>3) nm=nm.slice(0,-2); x.fillText(nm,tx,y+h*.5);
-      const bw=W2-tx-90, bh=Math.max(10,h*.13); x.fillStyle='rgba(255,255,255,.15)'; x.beginPath(); x.roundRect(tx,y+h*.62,bw,bh,bh/2); x.fill();
+      let tx=200, rx=W2-80-x.measureText('🔥 '+fmt(e.total)).width-40; const im=imgs[k]; x.font=Math.min(70,h*.38)+'px Anton, Impact, sans-serif'; rx=W2-80-x.measureText('🔥 '+fmt(e.total)).width-40; if(im){ const lh=h*.62, lw=Math.min(190,lh*im.width/im.height); rx-=lw; if(e.custom){ x.fillStyle='#fff'; x.beginPath(); x.roundRect(rx-6,y+(h-lh)/2-6,lw+12,lh+12,10); x.fill(); } x.drawImage(im,rx,y+(h-lh)/2,lw,lh); rx-=30; }
+      x.textAlign='left'; x.fillStyle='#fff'; x.font=Math.min(80,h*.42)+'px Anton, Impact, sans-serif'; let nm=e.nom.toUpperCase(), fs=Math.min(80,h*.42); while(x.measureText(nm).width>rx-tx && fs>h*.24){ fs-=2; x.font=fs+'px Anton, Impact, sans-serif'; } while(x.measureText(nm).width>rx-tx && nm.length>3) nm=nm.slice(0,-2); x.fillText(nm,tx,y+h*.5);
+      const bw=rx-tx, bh=Math.max(10,h*.13); x.fillStyle='rgba(255,255,255,.15)'; x.beginPath(); x.roundRect(tx,y+h*.62,bw,bh,bh/2); x.fill();
       const fw=Math.max(bh,bw*e.total/max), g=x.createLinearGradient(tx,0,tx+bw,0); g.addColorStop(0,first?'#c8f232':'#48a3e5'); g.addColorStop(1,first?'#fff':'#c8f232'); x.fillStyle=g; x.beginPath(); x.roundRect(tx,y+h*.62,fw,bh,bh/2); x.fill();
       x.textAlign='right'; x.fillStyle='#fff'; x.font=Math.min(70,h*.38)+'px Anton, Impact, sans-serif'; x.fillText('🔥 '+fmt(e.total),W2-80,y+h*.5); });
     x.textAlign='center'; x.fillStyle='#9aa8'; x.font='30px "Archivo Black", Arial Black, sans-serif'; x.fillText(fmt(sum)+' CANYES DEL PÚBLIC',W2/2,1800); x.font='26px "Archivo Black", Arial Black, sans-serif'; x.fillText('AVV TRAVESSIA DE SANT ANTONI · GRÀCIA',W2/2,1850);
