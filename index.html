@@ -309,10 +309,80 @@ body.voter #voter{display:flex}
   <div id="cinfo"><div class="t1">Escaneja i prem</div><div class="t2">MÉS CANYA!</div>
   <div id="cnum">🔥 <span id="cn">0</span><small id="cfor"></small></div></div></div>
 
+<style>
+body.results canvas,body.results .tape,body.results .scene,body.results #badge,body.results #hint,body.results #bpm,body.results #help,body.results #cbox,body.results #remote,body.results #voter{display:none!important}
+#results{display:none;position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;background:#000;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body.results #results{display:block}
+.rcard{position:relative;min-height:100vh;min-height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;padding:3.2vh 5.5vw 3vh;display:flex;flex-direction:column;align-items:center;
+  background:radial-gradient(120% 55% at 50% 0%,rgba(200,242,50,.16),transparent 62%),linear-gradient(#0b0b14,#000)}
+.rhead{text-align:center;margin-bottom:1.6vh;width:100%}
+.rhead img{width:60vw;max-width:330px;display:block;margin:0 auto .8vh}
+.rt2{font-family:var(--cond);font-size:min(11vw,6vh);color:#fff;letter-spacing:.04em;line-height:1;text-transform:uppercase}
+.rsess{font:700 min(3.3vw,1.8vh) var(--heavy);color:var(--lime);letter-spacing:.16em;margin-top:.8vh;text-transform:uppercase}
+#rList{width:100%;display:flex;flex-direction:column;gap:1.1vh}
+.rrow{display:flex;align-items:center;gap:2.6vw;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:0 3vw}
+.rrow.first{border-color:var(--lime);box-shadow:0 0 22px rgba(200,242,50,.35)}
+.rrk{font-family:var(--cond);font-size:min(8vw,4.2vh);color:var(--lime);width:9vw;text-align:center;flex:none}
+.rlg{height:62%;width:11vw;object-fit:contain;border-radius:8px;display:none;flex:none}.rlg.card{background:#fff;padding:2px 4px}
+.rmid{flex:1;min-width:0}
+.rnm{font-family:var(--cond);font-size:min(8vw,4.2vh);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.rbr{height:min(2.4vw,1.2vh);margin-top:.6vh;background:rgba(255,255,255,.14);border-radius:9px;overflow:hidden}
+.rbr i{display:block;height:100%;width:2%;border-radius:9px;background:linear-gradient(90deg,#48a3e5,var(--lime))}
+.rrow.first .rbr i{background:linear-gradient(90deg,var(--lime),#fff)}
+.rvl{font-family:var(--cond);font-size:min(6.6vw,3.5vh);white-space:nowrap;flex:none}
+.rfoot{font:700 min(3.2vw,1.7vh) var(--heavy);color:#9aa8;text-align:center;margin-top:1.6vh;letter-spacing:.08em;line-height:1.5}
+.rhint{position:absolute;bottom:1.2vh;left:0;right:0;text-align:center;font-size:2.2vh;color:#fff5;animation:rh 1.8s ease-in-out infinite}
+@keyframes rh{50%{transform:translateY(5px);opacity:.3}}
+.r2{justify-content:center;text-align:center;gap:2vh}
+.r2lbl{font:700 min(4.4vw,2.4vh) var(--heavy);letter-spacing:.3em;color:var(--lime)}
+.r2logo{max-width:70vw;max-height:20vh;object-fit:contain;display:none}.r2logo.card{background:#fff;border-radius:14px;padding:6px 14px}
+.r2name{font-family:var(--cond);font-size:min(26vw,13vh);line-height:.95;text-transform:uppercase;word-break:break-word}
+.r2name.win{background:var(--lime);color:#000;padding:.6vh 3vw;border-radius:12px}
+.r2sub{font:700 min(5vw,2.6vh) var(--heavy);color:#fff}
+.r3 h2,.r4 h2{font-family:var(--cond);font-size:min(9vw,4.6vh);margin-bottom:1.6vh;text-transform:uppercase;text-align:center}
+#rSessList{width:100%;display:flex;flex-direction:column;gap:1.2vh}
+.rsb{width:100%;text-align:left;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);border-radius:14px;color:#fff;padding:1.6vh 4vw;font:700 min(3.8vw,1.9vh) var(--heavy);line-height:1.4}
+.rsb.on{border-color:var(--lime);background:rgba(200,242,50,.12)}
+.rsb b{display:block;font-family:var(--cond);font-size:min(6.4vw,3.3vh);font-weight:400;letter-spacing:.02em}
+.r4{justify-content:center;gap:1.8vh}
+.rbtn{width:100%;border:0;border-radius:16px;padding:2.2vh 4vw;font:900 min(4.4vw,2.3vh) var(--heavy);background:var(--lime);color:#000;text-align:center}
+.rbtn.w{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.3)}
+#rShot{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;padding:2vh 4vw}
+#rShot.on{display:flex}#rShot img{max-width:100%;max-height:72vh;border-radius:12px}
+.rnote{font:700 min(3.3vw,1.7vh) var(--heavy);color:#fffa;text-align:center;line-height:1.5}
+</style>
+<div id="results">
+  <section class="rcard" id="rc1">
+    <div class="rhead"><img id="rLogo" alt=""><div class="rt2">Marcador de la batalla</div><div class="rsess" id="rSess"></div></div>
+    <div id="rList"></div>
+    <div class="rfoot" id="rFoot"></div>
+    <div class="rhint">⌄</div>
+  </section>
+  <section class="rcard r2" id="rc2">
+    <div class="r2lbl" id="r2lbl">ARA A LA TAULA</div>
+    <img class="r2logo" id="r2logo" alt="">
+    <div class="r2name" id="r2name"></div>
+    <div class="r2sub" id="r2sub"></div>
+  </section>
+  <section class="rcard r3" id="rc3">
+    <h2>Sessions anteriors</h2>
+    <div id="rSessList"></div>
+    <div class="rnote" style="margin-top:1.6vh">Toca una sessió per veure'n el marcador.<br>Els vots es guarden i no es perden mai.</div>
+  </section>
+  <section class="rcard r4" id="rc4">
+    <h2>Guardar i compartir</h2>
+    <button class="rbtn" id="rBtnImg">📸 Imatge del marcador</button>
+    <button class="rbtn w" id="rBtnCsv">⬇ Còpia de les dades (CSV)</button>
+    <button class="rbtn w" id="rBtnVote">🔥 Votar MÉS CANYA</button>
+    <div class="rnote">Pots fer captura de pantalla de qualsevol targeta.</div>
+  </section>
+</div>
+<div id="rShot"><img id="rShotImg" alt=""><button class="rbtn" id="rShotShare">Compartir</button><a class="rbtn w" id="rShotDl" download="marcador-batalla-pds.png" style="text-decoration:none">Descarregar</a><button class="rbtn w" id="rShotX">Tancar</button><div class="rnote">Si no es descarrega, mantén premuda la imatge i desa-la.</div></div>
 <div id="chooser">
   <h1>BATALLA<br>DE PDs</h1><p>Què farà aquest dispositiu?</p>
   <button class="a" id="chRemote">📱 Comandament</button>
   <button class="b" id="chVote">🔥 Votar MÉS CANYA</button>
+  <button class="b" id="chRes">📊 Veure el marcador</button>
   <button class="b" id="chScreen">📽 Pantalla de projecció</button>
 </div>
 
@@ -1011,7 +1081,8 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     const ok = await ensurePin('Aquesta pantalla rebrà les ordres del mòbil i els vots del públic.', true);
     if(!ok) return;
     // recuperar la ronda de vots si la pàgina s'ha recarregat
-    try{ const d=await getEstat(); const e=d&&d.estat; if(e && typeof e.ep==='string' && e.ep) { canyaEp=e.ep; saveCanya(); } }catch(_){}
+    let got=false; for(let i=0;i<4 && !got;i++){ try{ const d=await getEstat(); got=true; const e=d&&d.estat; if(e && typeof e.ep==='string' && e.ep) { canyaEp=e.ep; saveCanya(); } }catch(_){ await new Promise(r=>setTimeout(r,900)); } }
+    if(!got){ setTimeout(initScreenNet,4000); return; }   // sense llegir la ronda actual no s'arrenca: així mai es perden els vots de la sessió
     try{ await loadCarrers(); }catch(_){}
     let lastId=0; try{ lastId=await rpc('batalla_ultim_cmd',{p_pin:PIN}); }catch(_){}
     screenOnline=true; pushState();
@@ -1204,6 +1275,99 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
     $('vmine').textContent = scrLive>=0 ? (myVotes['d'+scrLive]||0) : 0;
   }
 
+
+  // ---------------------------------------------------------------- resultats (vertical, per veure des del mòbil)
+  let resEstat=null, resCar=null, resRows=[], resSel=null, resSig='', resSessSig='', resView=null;
+  const resPad=x=>String(x).padStart(2,'0');
+  const resDate=ep=>{ const n=Number(ep); if(!(n>1.5e12 && n<4e12)) return 'Sessió'; const d=new Date(n); return resPad(d.getDate())+'/'+resPad(d.getMonth()+1)+'/'+d.getFullYear()+' · '+resPad(d.getHours())+':'+resPad(d.getMinutes()); };
+  const resCarrers=()=> resCar || DEFAULTS.map(c=>({...c,logo:null}));
+  const resLogoOf=c=> c.logo || (c.nom==='Travessia' ? LOGO_BLUE : null);
+  function resSessions(){
+    const m=new Map(); resRows.forEach(x=>{ const e=String(x.ep); if(!m.has(e)) m.set(e,{ep:e,t:{},sum:0}); const o=m.get(e); o.t[x.dj]=(o.t[x.dj]||0)+(x.total|0); o.sum+=(x.total|0); });
+    return [...m.values()].filter(o=>o.sum>0).sort((a,b)=>(Number(b.ep)||0)-(Number(a.ep)||0));
+  }
+  function resEntries(sess){
+    const cars=resCarrers(), seen=new Set(), out=[];
+    cars.forEach((c,i)=>{ seen.add(c.id); out.push({id:c.id,nom:c.nom,logo:resLogoOf(c),custom:!!c.logo,ord:i,total:(sess&&sess.t[c.id])||0}); });
+    if(sess) Object.keys(sess.t).forEach(k=>{ const id=+k; if(!seen.has(id) && sess.t[k]>0) out.push({id,nom:'Carrer '+id,logo:null,custom:false,ord:99,total:sess.t[k]}); });
+    return out.sort((a,b)=>b.total-a.total||a.ord-b.ord);
+  }
+  function resRender(){
+    const sessions=resSessions(), st=resEstat&&resEstat.estat&&typeof resEstat.estat==='object'?resEstat.estat:null, curEp=st&&typeof st.ep==='string'?st.ep:null;
+    let ep = resSel && sessions.find(s=>s.ep===resSel) ? resSel : (curEp && sessions.find(s=>s.ep===curEp) ? curEp : (sessions[0]?sessions[0].ep:curEp));
+    const sess=sessions.find(s=>s.ep===ep)||null, ent=resEntries(sess), N=Math.max(1,ent.length), max=Math.max(1,...ent.map(e=>e.total)), sum=ent.reduce((x,e)=>x+e.total,0);
+    resView={ep,ent,sum};
+    $('rSess').textContent = ep ? ((ep===curEp?'Sessió actual · ':'Sessió · ')+resDate(ep)) : 'Encara no hi ha vots';
+    const sig=JSON.stringify([ep,ent.map(e=>[e.id,e.nom,e.total,!!e.logo])]);
+    if(sig!==resSig){ resSig=sig; const box=$('rList'); box.textContent=''; const rh=Math.min(10.5,Math.max(5.6,60/N));
+      ent.forEach((e,k)=>{ const row=document.createElement('div'); row.className='rrow'+(k===0&&e.total>0?' first':''); row.style.height=rh+'vh'; row.style.height=rh+'dvh';
+        const rk=document.createElement('span'); rk.className='rrk'; rk.textContent=(k===0&&e.total>0)?'👑':String(k+1);
+        const lg=document.createElement('img'); lg.className='rlg'+(e.custom?' card':''); lg.alt=''; if(e.logo){ lg.src=e.logo; lg.style.display='block'; }
+        const mid=document.createElement('div'); mid.className='rmid'; const nm=document.createElement('div'); nm.className='rnm'; nm.textContent=e.nom; const br=document.createElement('div'); br.className='rbr'; const bi=document.createElement('i'); bi.style.width=Math.max(2,e.total/max*100)+'%'; br.appendChild(bi); mid.append(nm,br);
+        const vl=document.createElement('span'); vl.className='rvl'; vl.textContent='🔥 '+fmt(e.total); row.append(rk,lg,mid,vl); box.appendChild(row); }); }
+    $('rFoot').textContent = fmt(sum)+' canyes del públic · '+(ent.filter(e=>e.total>0).length)+' carrers amb vots';
+    // targeta 2: ara a la taula / guanyador
+    const cars=resCarrers(), byId=id=>cars.find(c=>c.id===id), fr=fresh(resEstat);
+    let lbl='ARA A LA TAULA', nm='', sub='', lg=null, win=false, cs=false;
+    if(st && st.winner>=0){ lbl='GUANYA LA BATALLA'; nm=String(st.winnerName||'').slice(0,30); win=true; const c=byId(st.winner); if(c){ lg=resLogoOf(c); cs=!!c.logo; }
+      const cur=sessions.find(s=>s.ep===curEp); const tv=cur&&cur.t[st.winner]; sub=tv>0?'🔥 '+fmt(tv)+' canyes del públic':''; }
+    else if(st && fr && st.live>=0){ nm=String(st.liveName||'').slice(0,30); const c=byId(st.live); if(c){ lg=resLogoOf(c); cs=!!c.logo; } const cur=sessions.find(s=>s.ep===curEp); sub='🔥 '+fmt((cur&&cur.t[st.live])||0)+' canyes'; lbl='ARA PUNXA'; }
+    else { nm='Ara no punxa ningú'; sub = fr ? 'Espera el següent carrer!' : 'La projecció no està activa ara mateix'; }
+    $('r2lbl').textContent=lbl; const nmE=$('r2name'); nmE.textContent=nm; nmE.classList.toggle('win',win); nmE.style.fontSize = nm.length>14 ? 'min(14vw,7vh)' : '';
+    const lgE=$('r2logo'); if(lg){ lgE.src=lg; lgE.style.display='block'; } else { lgE.removeAttribute('src'); lgE.style.display='none'; } lgE.classList.toggle('card',cs);
+    $('r2sub').textContent=sub;
+    // targeta 3: sessions
+    const ssig=JSON.stringify([ep,curEp,sessions.map(s=>[s.ep,s.sum])]);
+    if(ssig!==resSessSig){ resSessSig=ssig; const box=$('rSessList'); box.textContent='';
+      if(!sessions.length){ const d=document.createElement('div'); d.className='rnote'; d.textContent='Encara no hi ha cap sessió amb vots.'; box.appendChild(d); }
+      sessions.forEach(s=>{ const e=resEntries(s)[0], b=document.createElement('button'); b.className='rsb'+(s.ep===ep?' on':''); const t=document.createElement('b'); t.textContent=resDate(s.ep)+(s.ep===curEp?' · actual':''); b.appendChild(t);
+        b.append('🔥 '+fmt(s.sum)+' canyes · líder: '+(e?e.nom:'—')+' ('+fmt(e?e.total:0)+')'); b.onclick=()=>{ resSel=s.ep; resRender(); $('results').scrollTo({top:0,behavior:'smooth'}); }; box.appendChild(b); }); }
+  }
+  async function resLoad(){
+    try{ resEstat=await getEstat(); }catch(_){}
+    try{ const r=await sb.from('batalla_totals').select('ep,dj,total,votants'); if(!r.error && Array.isArray(r.data)){ resRows=r.data; netOk=true; } }catch(_){}
+    resRender();
+  }
+  async function resLoadCar(){ try{ const r=await sb.from('batalla_carrers').select('id,nom,logo,ordre').order('ordre'); if(!r.error && Array.isArray(r.data) && r.data.length) resCar=r.data.map(c=>({id:c.id|0,nom:String(c.nom||'').slice(0,30),logo:okLogo(c.logo)?c.logo:null})); }catch(_){} }
+  const resImg=src=>new Promise(res=>{ if(!src) return res(null); const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
+  async function resMakeImage(){
+    if(!resView) return null; const {ep,ent,sum}=resView, W2=1080, H2=1920, c=document.createElement('canvas'); c.width=W2; c.height=H2; const x=c.getContext('2d');
+    try{ await document.fonts.load('80px Anton'); await document.fonts.load('40px "Archivo Black"'); }catch(_){}
+    const bg=x.createLinearGradient(0,0,0,H2); bg.addColorStop(0,'#10101c'); bg.addColorStop(1,'#000'); x.fillStyle=bg; x.fillRect(0,0,W2,H2);
+    const gl=x.createRadialGradient(W2/2,0,0,W2/2,0,1100); gl.addColorStop(0,'rgba(200,242,50,.22)'); gl.addColorStop(1,'rgba(200,242,50,0)'); x.fillStyle=gl; x.fillRect(0,0,W2,H2);
+    const logo=await resImg(LOGO_BLUE); if(logo){ const w=760, h=w*logo.height/logo.width; x.drawImage(logo,(W2-w)/2,70,w,h); }
+    x.textAlign='center'; x.fillStyle='#fff'; x.font='92px Anton, Impact, sans-serif'; x.fillText('MARCADOR DE LA BATALLA',W2/2,420);
+    x.fillStyle='#c8f232'; x.font='34px "Archivo Black", Arial Black, sans-serif'; x.fillText((resDate(ep)||'').toUpperCase(),W2/2,478);
+    const N=Math.max(1,ent.length), top=540, avail=1180, rh=Math.min(190,avail/N), gap=Math.min(18,rh*.12), max=Math.max(1,...ent.map(e=>e.total));
+    const imgs=await Promise.all(ent.map(e=>resImg(e.logo)));
+    ent.forEach((e,k)=>{ const y=top+k*rh, h=rh-gap, first=k===0&&e.total>0;
+      x.fillStyle='rgba(255,255,255,.07)'; x.strokeStyle=first?'#c8f232':'rgba(255,255,255,.2)'; x.lineWidth=first?5:3; x.beginPath(); x.roundRect(50,y,W2-100,h,26); x.fill(); x.stroke();
+      x.textAlign='center'; x.fillStyle='#c8f232'; x.font=Math.min(80,h*.5)+'px Anton, Impact, sans-serif'; x.fillText(first?'👑':String(k+1),122,y+h*.66);
+      let tx=200; const im=imgs[k]; if(im){ const lh=h*.62, lw=Math.min(190,lh*im.width/im.height); if(e.custom){ x.fillStyle='#fff'; x.beginPath(); x.roundRect(tx-6,y+(h-lh)/2-6,lw+12,lh+12,10); x.fill(); } x.drawImage(im,tx,y+(h-lh)/2,lw,lh); tx+=lw+30; }
+      x.textAlign='left'; x.fillStyle='#fff'; x.font=Math.min(80,h*.42)+'px Anton, Impact, sans-serif'; let nm=e.nom.toUpperCase(); while(x.measureText(nm).width>W2-tx-330 && nm.length>3) nm=nm.slice(0,-2); x.fillText(nm,tx,y+h*.5);
+      const bw=W2-tx-90, bh=Math.max(10,h*.13); x.fillStyle='rgba(255,255,255,.15)'; x.beginPath(); x.roundRect(tx,y+h*.62,bw,bh,bh/2); x.fill();
+      const fw=Math.max(bh,bw*e.total/max), g=x.createLinearGradient(tx,0,tx+bw,0); g.addColorStop(0,first?'#c8f232':'#48a3e5'); g.addColorStop(1,first?'#fff':'#c8f232'); x.fillStyle=g; x.beginPath(); x.roundRect(tx,y+h*.62,fw,bh,bh/2); x.fill();
+      x.textAlign='right'; x.fillStyle='#fff'; x.font=Math.min(70,h*.38)+'px Anton, Impact, sans-serif'; x.fillText('🔥 '+fmt(e.total),W2-80,y+h*.5); });
+    x.textAlign='center'; x.fillStyle='#9aa8'; x.font='30px "Archivo Black", Arial Black, sans-serif'; x.fillText(fmt(sum)+' CANYES DEL PÚBLIC',W2/2,1800); x.font='26px "Archivo Black", Arial Black, sans-serif'; x.fillText('AVV TRAVESSIA DE SANT ANTONI · GRÀCIA',W2/2,1850);
+    return new Promise(res=>c.toBlob(res,'image/png'));
+  }
+  async function startResults(){
+    MODE='results'; document.body.className='results'; $('chooser').classList.remove('on'); $('rLogo').src=LOGO_BLUE;
+    if(!sb){ $('rSess').textContent='Sense connexió amb el servidor'; return; }
+    resLoadCar().then(resRender); every(3000,resLoad); setInterval(resLoadCar,20000);
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resLoad(); });
+    let blobUrl=null, shotFile=null;
+    $('rBtnImg').onclick=async()=>{ $('rBtnImg').textContent='Preparant la imatge…'; const b=await resMakeImage(); $('rBtnImg').textContent='📸 Imatge del marcador'; if(!b) return;
+      if(blobUrl) URL.revokeObjectURL(blobUrl); blobUrl=URL.createObjectURL(b); shotFile=new File([b],'marcador-batalla-pds.png',{type:'image/png'});
+      $('rShotImg').src=blobUrl; $('rShotDl').href=blobUrl; $('rShotShare').style.display=(navigator.canShare && navigator.canShare({files:[shotFile]}))?'block':'none'; $('rShot').classList.add('on'); };
+    $('rShotShare').onclick=()=>{ try{ navigator.share({files:[shotFile],title:'Marcador · Batalla de PDs'}).catch(()=>{}); }catch(_){} };
+    $('rShotX').onclick=()=>$('rShot').classList.remove('on');
+    $('rBtnCsv').onclick=()=>{ const cars=resCarrers(), nmOf=id=>(cars.find(c=>c.id===id)||{nom:'Carrer '+id}).nom, q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+      const lines=['sessio_ep;data;id_carrer;carrer;canyes;votants']; resRows.slice().sort((a,b)=>(Number(a.ep)||0)-(Number(b.ep)||0)||a.dj-b.dj).forEach(r=>lines.push([q(r.ep),q(resDate(r.ep)),r.dj,q(nmOf(r.dj)),r.total|0,r.votants|0].join(';')));
+      const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'})), a=document.createElement('a'); a.href=url; a.download='batalla-pds-vots.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000); };
+    $('rBtnVote').onclick=()=>{ location.hash='#canya'; location.reload(); };
+  }
+
   let idle;
   function wake(){ document.body.classList.remove('idle'); $('hint').style.opacity=1; clearTimeout(idle);
     idle=setTimeout(()=>{ document.body.classList.add('idle'); $('hint').style.opacity=0; },3000); }
@@ -1212,9 +1376,10 @@ const LOGO_WHITE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAGzCAYAAAA/
   $('logoBig').src=LOGO_BLUE; $('logoMini').src=LOGO_WHITE; buildStreetUI(); buildScore();
   // ---------------------------------------------------------------- arrencada
   const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth,innerHeight)<700;
-  $('chRemote').onclick=startRemote; $('chVote').onclick=startVoter;
+  $('chRemote').onclick=startRemote; $('chVote').onclick=startVoter; $('chRes').onclick=startResults;
   $('chScreen').onclick=()=>{ $('chooser').classList.remove('on'); MODE='screen'; initScreenNet(); requestAnimationFrame(frame); };
   if(location.hash==='#canya') startVoter();
+  else if(location.hash==='#resultats' || location.hash==='#marcador') startResults();
   else if(location.hash==='#mando' || location.hash==='#comandament') startRemote();
   else if(phone){ MODE='choose'; $('chooser').classList.add('on'); }
   else initScreenNet();
